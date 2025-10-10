@@ -1,0 +1,17 @@
+version: '3'
+
+services:
+  zddns:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: zddns
+    restart: unless-stopped
+    volumes:
+      - ./config:/config
+    environment:
+      - TZ=UTC
+    # Optional: Run once and exit (remove this for continuous operation)
+    # command: --once
+    # Optional: Enable verbose logging
+    # command: --verbose

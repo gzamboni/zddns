@@ -1,0 +1,15 @@
+# These owners will be the default owners for everything in the repo.
+# Unless a later match takes precedence, @gzamboni will be requested for
+# review when someone opens a pull request.
+*       @gzamboni
+
+# Python code ownership
+*.py    @gzamboni
+
+# Docker related files
+Dockerfile      @gzamboni
+docker-compose.yml  @gzamboni
+.dockerignore   @gzamboni
+
+# GitHub Actions workflows
+.github/workflows/   @gzamboni

@@ -1,0 +1,28 @@
+# ZDDNS Configuration Example
+# Save this file to ~/.config/zddns/config.yaml or specify with --config
+
+# Cloudflare API configuration
+cloudflare:
+  # Your Cloudflare API token with DNS edit permissions
+  api_token: "your-cloudflare-api-token"
+  
+  # Zone ID for your domain (found in Cloudflare dashboard)
+  zone_id: "your-zone-id"
+  
+  # The DNS record to update (must be a valid A or AAAA record in your zone)
+  record_name: "subdomain.example.com"
+  
+  # TTL in seconds (1 = automatic)
+  ttl: 120
+  
+  # Whether to proxy the record through Cloudflare
+  proxied: true
+
+# List of services to use for IP discovery (in order of preference)
+ip_providers:
+  - "https://api.ipify.org"
+  - "https://ifconfig.me/ip"
+  - "https://icanhazip.com"
+
+# Time between checks in seconds (default: 300 = 5 minutes)
+check_interval: 300
