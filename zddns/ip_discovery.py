@@ -2,7 +2,7 @@
 
 import logging
 import random
-from typing import List, Optional
+from typing import List
 
 import requests
 from requests.exceptions import RequestException
@@ -12,8 +12,6 @@ logger = logging.getLogger(__name__)
 
 class IPDiscoveryError(Exception):
     """Exception raised when IP discovery fails."""
-
-    pass
 
 
 def get_external_ip(providers: List[str]) -> str:
@@ -40,22 +38,27 @@ def get_external_ip(providers: List[str]) -> str:
 
     for provider in random_providers:
         try:
-            logger.debug(f"Attempting to get IP from {provider}")
+            logger.debug("Attempting to get IP from %s", provider)
             response = requests.get(provider, timeout=10)
             response.raise_for_status()
 
             ip = response.text.strip()
-            logger.debug(f"Got IP: {ip}")
+            logger.debug("Got IP: %s", ip)
 
             # Basic validation of IP format
             if is_valid_ip(ip):
                 return ip
-            else:
-                logger.warning(f"Invalid IP format received from {provider}: {ip}")
-                errors.append(f"Invalid IP format from {provider}: {ip}")
-        except (RequestException, Exception) as e:
-            logger.warning(f"Failed to get IP from {provider}: {e}")
+            logger.warning("Invalid IP format received from %s: %s", provider, ip)
+            errors.append(f"Invalid IP format from {provider}: {ip}")
+        except RequestException as e:
+            logger.warning("Failed to get IP from %s: %s", provider, e)
             errors.append(f"Error from {provider}: {e}")
+        except (ValueError, TypeError) as e:
+            logger.warning("Data error from %s: %s", provider, e)
+            errors.append(f"Data error from {provider}: {e}")
+        except (IOError, ConnectionError) as e:
+            logger.warning("Connection error from %s: %s", provider, e)
+            errors.append(f"Connection error from {provider}: {e}")
 
     # If we get here, all providers failed
     error_msg = "Failed to discover external IP address. Errors:\n" + "\n".join(errors)

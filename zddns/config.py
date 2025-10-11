@@ -2,15 +2,13 @@
 
 import os
 import pathlib
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, Optional, Union
 
 import yaml
 
 
 class ConfigError(Exception):
     """Exception raised for configuration errors."""
-
-    pass
 
 
 def get_default_config_path() -> pathlib.Path:
@@ -46,10 +44,10 @@ def load_config(
         raise ConfigError(f"Configuration file not found: {config_path}")
 
     try:
-        with open(config_path, "r") as f:
+        with open(config_path, "r", encoding="utf-8") as f:
             config = yaml.safe_load(f)
     except Exception as e:
-        raise ConfigError(f"Failed to load configuration: {e}")
+        raise ConfigError(f"Failed to load configuration: {e}") from e
 
     # Validate configuration
     validate_config(config)

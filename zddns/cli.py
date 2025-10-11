@@ -53,12 +53,19 @@ def setup_logging(verbose: bool) -> None:
     is_flag=True,
     help="Enable verbose logging.",
 )
-def main(config: Optional[str], once: bool, show_ip: bool, verbose: bool) -> None:
+@click.option(
+    "--dry-run",
+    "-d",
+    is_flag=True,
+    help="Simulate updates without making actual changes.",
+)
+def main(config: Optional[str], once: bool, show_ip: bool, verbose: bool, dry_run: bool) -> None:
     """
     Update Cloudflare DNS records with your network's external IP address.
 
     This tool automatically discovers your external IP address and updates
-    the specified Cloudflare DNS records.
+    the specified Cloudflare DNS records. Use the --dry-run option to simulate
+    updates without making actual changes to your DNS records.
     """
     setup_logging(verbose)
     logger = logging.getLogger(__name__)
@@ -68,21 +75,24 @@ def main(config: Optional[str], once: bool, show_ip: bool, verbose: bool) -> Non
 
         if show_ip:
             ip = app.get_current_ip()
-            click.echo(f"Current external IP address: {ip}")
+            click.echo(f"Current external IP address: {ip}")  # f-string is fine for click.echo
             return
 
-        app.run(once=once)
+        app.run(once=once, dry_run=dry_run)
     except ConfigError as e:
-        logger.error(f"Configuration error: {e}")
+        logger.error("Configuration error: %s", e)
         sys.exit(1)
     except IPDiscoveryError as e:
-        logger.error(f"IP discovery error: {e}")
+        logger.error("IP discovery error: %s", e)
         sys.exit(1)
     except KeyboardInterrupt:
         logger.info("Interrupted by user")
         sys.exit(0)
-    except Exception as e:
-        logger.exception(f"Unexpected error: {e}")
+    except (IOError, OSError) as e:
+        logger.error("System error: %s", e)
+        sys.exit(1)
+    except (ValueError, TypeError) as e:
+        logger.error("Data error: %s", e)
         sys.exit(1)
 
 

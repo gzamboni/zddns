@@ -1,7 +1,7 @@
 """Cloudflare DNS update functionality."""
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 import requests
 from requests.exceptions import RequestException
@@ -11,8 +11,6 @@ logger = logging.getLogger(__name__)
 
 class CloudflareError(Exception):
     """Exception raised for Cloudflare API errors."""
-
-    pass
 
 
 class CloudflareDNS:
@@ -51,7 +49,7 @@ class CloudflareDNS:
         params = {"name": record_name}
 
         try:
-            response = requests.get(url, headers=self.headers, params=params)
+            response = requests.get(url, headers=self.headers, params=params, timeout=30)
             response.raise_for_status()
             data = response.json()
 
@@ -65,16 +63,14 @@ class CloudflareDNS:
 
             return records[0]  # type: ignore[no-any-return]
         except RequestException as e:
-            raise CloudflareError(f"Failed to get DNS record: {e}")
+            raise CloudflareError(f"Failed to get DNS record: {e}") from e
 
     def update_record(
         self,
         record_id: str,
         record_name: str,
         ip_address: str,
-        record_type: str = "A",
-        ttl: int = 1,
-        proxied: bool = False,
+        **kwargs
     ) -> Dict[str, Any]:
         """
         Update a DNS record with a new IP address.
@@ -83,9 +79,10 @@ class CloudflareDNS:
             record_id: The ID of the DNS record.
             record_name: The name of the DNS record.
             ip_address: The new IP address.
-            record_type: The type of DNS record (default: "A").
-            ttl: Time to live in seconds (default: 1 for automatic).
-            proxied: Whether the record is proxied through Cloudflare (default: False).
+            **kwargs: Additional parameters:
+                record_type: The type of DNS record (default: "A").
+                ttl: Time to live in seconds (default: 1 for automatic).
+                proxied: Whether the record is proxied through Cloudflare (default: False).
 
         Returns:
             Dict containing the updated record details.
@@ -94,6 +91,10 @@ class CloudflareDNS:
             CloudflareError: If the record could not be updated or the API request failed.
         """
         url = f"{self.base_url}/zones/{self.zone_id}/dns_records/{record_id}"
+        # Set default values
+        record_type = kwargs.get("record_type", "A")
+        ttl = kwargs.get("ttl", 1)
+        proxied = kwargs.get("proxied", False)
         data = {
             "type": record_type,
             "name": record_name,
@@ -103,7 +104,7 @@ class CloudflareDNS:
         }
 
         try:
-            response = requests.put(url, headers=self.headers, json=data)
+            response = requests.put(url, headers=self.headers, json=data, timeout=30)
             response.raise_for_status()
             result = response.json()
 
@@ -111,18 +112,16 @@ class CloudflareDNS:
                 error_msg = ", ".join([err["message"] for err in result["errors"]])
                 raise CloudflareError(f"Cloudflare API error: {error_msg}")
 
-            logger.info(f"Updated DNS record {record_name} to {ip_address}")
+            logger.info("Updated DNS record %s to %s", record_name, ip_address)
             return result["result"]  # type: ignore[no-any-return]
         except RequestException as e:
-            raise CloudflareError(f"Failed to update DNS record: {e}")
+            raise CloudflareError(f"Failed to update DNS record: {e}") from e
 
     def update_record_by_name(
         self,
         record_name: str,
         ip_address: str,
-        record_type: str = "A",
-        ttl: int = 1,
-        proxied: bool = False,
+        **kwargs
     ) -> Dict[str, Any]:
         """
         Update a DNS record by name with a new IP address.
@@ -130,9 +129,10 @@ class CloudflareDNS:
         Args:
             record_name: The name of the DNS record.
             ip_address: The new IP address.
-            record_type: The type of DNS record (default: "A").
-            ttl: Time to live in seconds (default: 1 for automatic).
-            proxied: Whether the record is proxied through Cloudflare (default: False).
+            **kwargs: Additional parameters:
+                record_type: The type of DNS record (default: "A").
+                ttl: Time to live in seconds (default: 1 for automatic).
+                proxied: Whether the record is proxied through Cloudflare (default: False).
 
         Returns:
             Dict containing the updated record details.
@@ -145,10 +145,12 @@ class CloudflareDNS:
         # Check if the IP is already set correctly
         if record["content"] == ip_address:
             logger.info(
-                f"DNS record {record_name} already set to {ip_address}, no update needed"
+                "DNS record %s already set to %s, no update needed",
+                record_name,
+                ip_address
             )
             return record
 
         return self.update_record(
-            record["id"], record_name, ip_address, record_type, ttl, proxied
+            record["id"], record_name, ip_address, **kwargs
         )
