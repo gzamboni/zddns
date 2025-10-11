@@ -112,7 +112,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
       
       - name: Create Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           body: |
             ## ZDDNS ${{ steps.get_version.outputs.VERSION || steps.get_input_version.outputs.VERSION }}
