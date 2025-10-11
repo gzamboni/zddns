@@ -59,7 +59,9 @@ def setup_logging(verbose: bool) -> None:
     is_flag=True,
     help="Simulate updates without making actual changes.",
 )
-def main(config: Optional[str], once: bool, show_ip: bool, verbose: bool, dry_run: bool) -> None:
+def main(
+    config: Optional[str], once: bool, show_ip: bool, verbose: bool, dry_run: bool
+) -> None:
     """
     Update Cloudflare DNS records with your network's external IP address.
 
@@ -75,7 +77,9 @@ def main(config: Optional[str], once: bool, show_ip: bool, verbose: bool, dry_ru
 
         if show_ip:
             ip = app.get_current_ip()
-            click.echo(f"Current external IP address: {ip}")  # f-string is fine for click.echo
+            click.echo(
+                f"Current external IP address: {ip}"
+            )  # f-string is fine for click.echo
             return
 
         app.run(once=once, dry_run=dry_run)

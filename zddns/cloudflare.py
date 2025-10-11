@@ -49,7 +49,9 @@ class CloudflareDNS:
         params = {"name": record_name}
 
         try:
-            response = requests.get(url, headers=self.headers, params=params, timeout=30)
+            response = requests.get(
+                url, headers=self.headers, params=params, timeout=30
+            )
             response.raise_for_status()
             data = response.json()
 
@@ -66,11 +68,7 @@ class CloudflareDNS:
             raise CloudflareError(f"Failed to get DNS record: {e}") from e
 
     def update_record(
-        self,
-        record_id: str,
-        record_name: str,
-        ip_address: str,
-        **kwargs
+        self, record_id: str, record_name: str, ip_address: str, **kwargs
     ) -> Dict[str, Any]:
         """
         Update a DNS record with a new IP address.
@@ -118,10 +116,7 @@ class CloudflareDNS:
             raise CloudflareError(f"Failed to update DNS record: {e}") from e
 
     def update_record_by_name(
-        self,
-        record_name: str,
-        ip_address: str,
-        **kwargs
+        self, record_name: str, ip_address: str, **kwargs
     ) -> Dict[str, Any]:
         """
         Update a DNS record by name with a new IP address.
@@ -147,10 +142,8 @@ class CloudflareDNS:
             logger.info(
                 "DNS record %s already set to %s, no update needed",
                 record_name,
-                ip_address
+                ip_address,
             )
             return record
 
-        return self.update_record(
-            record["id"], record_name, ip_address, **kwargs
-        )
+        return self.update_record(record["id"], record_name, ip_address, **kwargs)

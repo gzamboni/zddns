@@ -59,7 +59,7 @@ class ZDDNSApp:
                 logger.info(
                     "[DRY RUN] Would update DNS record %s to %s",
                     self.cf_config["record_name"],
-                    ip_address
+                    ip_address,
                 )
                 return True
 
@@ -96,8 +96,7 @@ class ZDDNSApp:
             return
 
         logger.info(
-            "Starting ZDDNS with check interval of %s seconds",
-            self.check_interval
+            "Starting ZDDNS with check interval of %s seconds", self.check_interval
         )
 
         while True:
