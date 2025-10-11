@@ -59,7 +59,9 @@ def get_external_ip(providers: List[str]) -> str:
         except (IOError, ConnectionError) as e:
             logger.warning("Connection error from %s: %s", provider, e)
             errors.append(f"Connection error from {provider}: {e}")
-        except Exception as e:
+        except Exception as e:  # pylint: disable=broad-exception-caught
+            # We need to catch all exceptions to ensure the function doesn't crash
+            # This is acceptable here as we're handling external API calls
             logger.warning("Unexpected error from %s: %s", provider, e)
             errors.append(f"Unexpected error from {provider}: {e}")
 
@@ -82,36 +84,51 @@ def is_valid_ip(ip: str) -> bool:
     # Very basic validation - just check if it looks like an IP address
     # For a production app, consider using the ipaddress module for proper validation
 
+    # Refactored to reduce the number of return statements
+    is_valid = False
     # Check for IPv4
     if "." in ip:
         parts = ip.split(".")
-        if len(parts) != 4:
-            return False
-        try:
-            return all(part.isdigit() and 0 <= int(part) <= 255 for part in parts)
-        except (ValueError, TypeError):
-            return False
-
+        if len(parts) == 4:
+            try:
+                is_valid = all(part.isdigit() and 0 <= int(part) <= 255 for part in parts)
+            except (ValueError, TypeError):
+                is_valid = False
     # Check for IPv6 (basic check)
-    if ":" in ip:
-        # Basic IPv6 validation - check for valid format
-        parts = ip.split(":")
-        # IPv6 can have at most 8 parts, or 9 if there's a double colon
-        if len(parts) > 9:
-            return False
-        # Check if there's a valid number of empty parts (for ::)
-        empty_parts = parts.count("")
-        if empty_parts > 3:  # At most one :: and possibly empty at start/end
-            return False
-        # Check each part is a valid hex value
-        try:
-            for part in parts:
-                if part != "":
-                    # Each part should be a valid hex value of at most 4 digits
-                    if len(part) > 4 or not all(c in "0123456789abcdefABCDEF" for c in part):
-                        return False
-            return True
-        except (ValueError, TypeError):
-            return False
+    elif ":" in ip:
+        is_valid = _validate_ipv6(ip)
 
-    return False
+    return is_valid
+
+
+def _validate_ipv6(ip: str) -> bool:
+    """
+    Helper function to validate IPv6 addresses.
+    
+    Args:
+        ip: The IP address to validate.
+        
+    Returns:
+        True if the IP appears to be a valid IPv6 address, False otherwise.
+    """
+    # pylint: disable=too-many-nested-blocks
+    # Basic IPv6 validation - check for valid format
+    parts = ip.split(":")
+    # IPv6 can have at most 8 parts, or 9 if there's a double colon
+    if len(parts) > 9:
+        return False
+    # Check if there's a valid number of empty parts (for ::)
+    empty_parts = parts.count("")
+    if empty_parts > 3:  # At most one :: and possibly empty at start/end
+        return False
+    # Check each part is a valid hex value
+    try:
+        for part in parts:
+            if part != "":
+                # Each part should be a valid hex value of at most 4 digits
+                if (len(part) > 4 or
+                    not all(c in "0123456789abcdefABCDEF" for c in part)):
+                    return False
+        return True
+    except (ValueError, TypeError):
+        return False
